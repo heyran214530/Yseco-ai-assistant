@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#082c63">
+<meta name="description" content="YSECO AI Engineering Assistant - Fixed Roof Tank RFQ Gap Analysis">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<title>YSECO AI Engineering Assistant</title>
+<style>
+:root{--navy:#082c63;--blue:#1267c5;--gold:#f4b400;--bg:#f3f6fb;--ink:#17243a;--muted:#66758b;--line:#dce4ef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#062653,#0c58a7);color:white;padding:22px 18px 26px;border-radius:0 0 24px 24px}
+.brand{display:flex;align-items:center;gap:13px;max-width:760px;margin:auto}
+.brand img{width:66px;height:66px;border-radius:15px;object-fit:cover}
+h1{font-size:21px;margin:0 0 5px}.sub{font-size:12px;opacity:.85;letter-spacing:.7px}
+main{max-width:760px;margin:20px auto;padding:0 14px 40px}
+.panel{background:white;border:1px solid var(--line);border-radius:17px;padding:17px;margin-bottom:14px;box-shadow:0 3px 14px #0b2b5010}
+.step{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.num{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#e8f1ff;color:#0757aa;font-weight:bold}
+h2{font-size:17px;margin:0}.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:5px 0 12px}
+label{font-size:13px;font-weight:bold;display:block;margin:10px 0 6px}
+input[type=text],textarea{width:100%;border:1px solid #cbd6e4;border-radius:10px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:145px;resize:vertical;line-height:1.5}
+input[type=file]{width:100%;font-size:13px}
+button{border:0;border-radius:11px;padding:12px 16px;font-weight:bold;font-size:14px;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%;margin-top:12px}
+.secondary{background:#edf3fa;color:#164477}
+button:disabled{opacity:.45;cursor:not-allowed}
+.status{font-size:13px;color:var(--muted);margin-top:8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.stat{background:#f4f7fb;padding:12px;border-radius:12px}
+.stat strong{display:block;font-size:25px}.found{color:#13834a}.missing{color:#c0392b}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:bold}
+.pill{display:inline-block;padding:4px 8px;border-radius:30px;font-size:11px;font-weight:bold}
+.ok{background:#e5f6ec;color:#137b43}.miss{background:#fdeaea;color:#b52e2e}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+@media(min-width:650px){main{padding-left:20px;padding-right:20px}.panel{padding:21px}}
+</style>
+</head>
+<body>
+<header><div class="brand">
+<img src="icons/icon-192.png" alt="YSECO icon">
+<div><h1>YSECO AI Engineering Assistant</h1><div class="sub">SMART ENGINEERING • BETTER DECISIONS</div></div>
+</div></header>
+<main>
+<section class="panel">
+<div class="step"><div class="num">1</div><h2>Project Information</h2></div>
+<p class="hint">Enter the basic project identification.</p>
+<label for="project">Project Name</label>
+<input id="project" type="text" value="Test Project 001" placeholder="Enter project name">
+</section>
+
+<section class="panel">
+<div class="step"><div class="num">2</div><h2>Upload Employer RFQ</h2></div>
+<p class="hint">For this first prototype, paste RFQ text below or select a plain-text (.txt) file. PDF/Word extraction will be added in a later version.</p>
+<label for="rfqfile">Select RFQ text file (optional)</label>
+<input id="rfqfile" type="file" accept=".txt,.csv,.text">
+<div class="status" id="fileStatus">No file selected.</div>
+<label for="rfq">RFQ Technical Information</label>
+<textarea id="rfq" placeholder="Paste employer RFQ information here..."></textarea>
+</section>
+
+<section class="panel">
+<div class="step"><div class="num">3</div><h2>Document Gap Analysis</h2></div>
+<p class="hint">Compare the RFQ text against the initial YSECO Master Data Sheet fields.</p>
+<button class="primary" id="run">RUN GAP ANALYSIS</button>
+<div id="report" hidden></div>
+</section>
+<footer>YSECO AI Engineering Assistant · Prototype 0.1 · Preliminary review only</footer>
+</main>
+<script>
+const fields = [
+["API Design Code",["api design code","design code","api 650"]],
+["Design Method",["design method"]],
+["Design Temperature",["design temperature"]],
+["Design Pressure at Top",["design pressure at top","top design pressure"]],
+["Shell Material",["shell material"]],
+["Tank Nominal Diameter",["tank nominal diameter","nominal diameter"]],
+["Tank Shell Height",["tank shell height","shell height"]],
+["Design Liquid Level",["design liquid level","liquid level"]],
+["Liquid Specific Gravity",["liquid specific gravity","specific gravity"]],
+["Weight of Attachments / Structures",["weight of attachments","weight of structures"]],
+["Distance Down to Top Wind Girder",["distance down to top wind girder","top wind girder distance"]],
+["Joint Efficiency",["joint efficiency"]],
+["Wind Velocity",["wind velocity","design wind speed"]],
+["Include Annular Base Plate Details",["include annular base plate details","annular base plate details"]],
+["Include Wind Moment in Calculations",["include wind moment","wind moment in calculations"]],
+["Local Area of Shell",["local area of shell"]],
+["Number of Shell Courses",["number of shell courses","shell courses"]],
+["Shell Design Stress (Sd)",["shell design stress","design stress sd"]],
+["Shell Hydro Test Stress (St)",["shell hydro test stress","hydro test stress"]],
+["Shell Course Height",["shell course height","course height"]],
+["Shell Course Thickness",["shell course thickness","course thickness"]],
+["Shell Course Corrosion Allowance (CA)",["shell course corrosion allowance","corrosion allowance ca"]],
+["Material Name",["material name"]],
+["Minimum Yield Stress",["minimum yield stress"]],
+["Minimum Tensile Stress",["minimum tensile stress"]],
+["Maximum Thickness",["maximum thickness"]],
+["Material Grade",["material grade"]],
+["Material Group",["material group"]]
+];
+const fileInput=document.getElementById('rfqfile'), rfq=document.getElementById('rfq'), fileStatus=document.getElementById('fileStatus');
+fileInput.addEventListener('change', async e=>{
+ const f=e.target.files[0]; if(!f)return;
+ if(f.size>2*1024*1024){fileStatus.textContent="File is too large (maximum 2 MB).";return;}
+ const text=await f.text(); rfq.value=text; fileStatus.textContent="Loaded: "+f.name;
+});
+document.getElementById('run').addEventListener('click',()=>{
+ const text=rfq.value.toLowerCase();
+ if(!text.trim()){alert("Please paste RFQ text or select a .txt file first.");return;}
+ const results=fields.map(([name,aliases])=>({name,found:aliases.some(a=>text.includes(a))}));
+ const found=results.filter(x=>x.found).length, missing=results.length-found;
+ const project=document.getElementById('project').value||"Unnamed Project";
+ const report=document.getElementById('report'); report.hidden=false;
+ report.innerHTML=`<h3>Gap Analysis Report</h3><p class="hint">Project: ${escapeHtml(project)}</p>
+ <div class="stats"><div class="stat"><strong class="found">${found}</strong><span>Keywords found</span></div>
+ <div class="stat"><strong class="missing">${missing}</strong><span>Potential missing fields</span></div></div>
+ <p class="hint">Keyword-based preliminary check. A keyword match does not confirm that a value is complete or technically valid.</p>
+ <table><thead><tr><th>Master Data Field</th><th>Status</th></tr></thead><tbody>
+ ${results.map(x=>`<tr><td>${escapeHtml(x.name)}</td><td><span class="pill ${x.found?'ok':'miss'}">${x.found?'FOUND':'MISSING'}</span></td></tr>`).join('')}
+ </tbody></table>
+ <button class="secondary" style="margin-top:12px" id="copyReport">COPY REPORT</button>`;
+ document.getElementById('copyReport').addEventListener('click',async()=>{
+ const txt="YSECO GAP ANALYSIS\\nProject: "+project+"\\n"+results.map(x=>x.name+": "+(x.found?"Found":"Missing")).join("\\n");
+ await navigator.clipboard.writeText(txt); alert("Report copied.");
+ });
+});
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js'));}
+</script>
+</body></html>
